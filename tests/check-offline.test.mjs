@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {mkdtemp,mkdir,writeFile,rm,readdir} from 'node:fs/promises'
 import {tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {join,resolve} from 'node:path'
 import {spawnSync} from 'node:child_process'
 import {checkOffline,offlineAssets} from '../scripts/check-offline.mjs'
 
@@ -46,9 +46,16 @@ test('--json reports filenames and statuses in manifest order and leaves text mo
   assert.deepEqual(JSON.parse(run.stdout),files.map((file,i)=>({file,status:statuses[i]})))
   assert.ok(!run.stdout.includes(dir)&&!run.stdout.includes('wrong checksum'))
  }
- for(const args of [['--json'],['--json',dir,dir],['--unknown',dir]]){
+ for(const args of [['--json'],['--unknown'],['--json','--json',dir],[dir,'--json','--json'],['--json',dir,dir],['--unknown',dir]]){
   const run=check(...args)
   assert.equal(run.status,2)
   assert.equal(run.stdout,'')
+  assert.match(run.stderr,/Usage:/)
  }
+ const dashDir=join(dir,'--folder')
+ await mkdir(dashDir)
+ const scriptPath=resolve('scripts/check-offline.mjs')
+ const relRun=spawnSync(process.execPath,[scriptPath,'./--folder'],{cwd:dir,encoding:'utf8'})
+ assert.equal(relRun.status,1)
+ assert.equal(relRun.stdout.trim().split('\n').length,4)
 })

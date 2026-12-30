@@ -30,8 +30,16 @@ export async function checkOffline(directory,assets=offlineAssets){
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const args=process.argv.slice(2),json=args.includes('--json'),paths=args.filter(x=>x!=='--json')
- if(paths.length!==1){
+ const args=process.argv.slice(2),paths=[]
+ let json=false,invalid=false
+ for(const arg of args){
+  if(arg==='--json'){
+   if(json)invalid=true
+   json=true
+  }else if(arg.startsWith('--'))invalid=true
+  else paths.push(arg)
+ }
+ if(invalid||paths.length!==1){
   console.error('Usage: node scripts/check-offline.mjs [--json] <offline directory>')
   process.exitCode=2
  }else{
