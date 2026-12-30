@@ -42,11 +42,30 @@ class ImportChecks(unittest.TestCase):
         self.assertEqual(self.run_import(True), 0)
 
     def test_backlog_upgrade(self):
-        self.items = [{**task, "number": i+2, "title": "Changed",
-                       "state": "closed" if i < 19 else "open"}
-                      for i, task in enumerate(self.tasks[:20])]
-        self.assertEqual(len(self.tasks[20:]), 11)
-        self.assertEqual(self.run_import(True), 11)
+        tag = f"EP-{len(self.tasks) + 1:02}"
+        self.tasks.append({
+            "id": tag,
+            "title": "Synthetic task added after the initial import",
+            "labels": ["help wanted"],
+            "body": ("- [ ] Preview the import\n- [ ] Create the issue\n"
+                     f"- [ ] Repeat the import\n<!-- handestro-task {tag} -->"),
+        })
+        self.items = [
+            {"number": 1, "title": "Renamed", "state": "closed",
+             "body": f"<!-- elpilot-task {self.tasks[0]['id']} -->"},
+            {"number": 2, "title": "Also renamed", "state": "open",
+             "body": f"<!-- handestro-task {self.tasks[1]['id']} -->"},
+            {**self.tasks[2], "number": 3, "pull_request": {}},
+        ]
+        existing = list(self.items)
+        missing = self.tasks[2:]  # A matching pull request is not an issue.
+        self.assertEqual(self.run_import(), 0)
+        self.assertEqual(self.items, existing)
+        self.assertEqual(self.run_import(True), len(missing))
+        created = self.items[len(existing):]
+        self.assertCountEqual(
+            [(item["title"], item["body"].splitlines()[-1]) for item in created],
+            [(task["title"], task["body"].splitlines()[-1]) for task in missing],
+        )
         self.assertEqual(self.run_import(True), 0)
-        self.assertTrue(all("handestro-task EP-" in i["body"] for i in self.items[20:]))
-        self.assertFalse(any("EP-32" in i["body"] for i in self.items))
+        self.assertEqual(self.items, existing + created)
