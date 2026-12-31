@@ -73,3 +73,28 @@ test('page entry uses current total, cancels and resets pending drafts',()=>{
  button.onclick();jump.reset();assert.equal(input.value,'')
  jump.update(1,0);assert.equal(button.disabled,true)
 })
+test('a visible page error follows the total and the language, a draft without one is left alone',()=>{
+ const el=()=>({hidden:true,value:'',textContent:'',focused:0,focus(){this.focused++},select(){},setAttribute(k,v){this[k]=v},removeAttribute(k){delete this[k]}})
+ const button=el(),form=el(),input=el(),cancel=el(),error=el(),pages=[]
+ let text=n=>'Enter 1 to '+n
+ const jump=pageJump({button,form,input,cancel,error,invalid:n=>text(n),go:n=>pages.push(n)})
+ const submit=value=>{input.value=value;form.onsubmit({preventDefault(){}})}
+ const shown=()=>[error.hidden,error.textContent,input['aria-invalid'],input.value]
+ jump.update(1,3);button.onclick()
+ input.value='9';jump.update(1,4);jump.refresh()
+ assert.deepEqual(shown(),[true,'',undefined,'9'])
+ jump.update(1,3);submit('4')
+ assert.deepEqual(shown(),[false,'Enter 1 to 3','true','4'])
+ const focused=input.focused
+ jump.update(1,4)
+ assert.deepEqual(shown(),[true,'',undefined,'4'])
+ jump.update(1,3);submit('5');jump.update(1,4)
+ assert.deepEqual(shown(),[false,'Enter 1 to 4','true','5'])
+ text=n=>'1 ile '+n+' arasında'
+ jump.refresh()
+ assert.deepEqual(shown(),[false,'1 ile 4 arasında','true','5'])
+ assert.equal(input.focused,focused+1);assert.equal(form.hidden,false);assert.deepEqual(pages,[])
+ form.onkeydown({key:'Escape',preventDefault(){},stopPropagation(){}})
+ assert.equal(form.hidden,true);assert.deepEqual(shown(),[true,'',undefined,''])
+ jump.refresh();assert.equal(error.hidden,true)
+})

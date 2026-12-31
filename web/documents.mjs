@@ -109,6 +109,7 @@ function translate(){
   e.title=text;e.setAttribute('aria-label',text)
  }
  showError(issue);cameraUI();picker.paint();guide();indicate(cameraMsg,0,detail)
+ jump.refresh()
  reader?.refreshTextLabels?.()
  if(!filename)demo()
 }

@@ -8,6 +8,16 @@ export function parsePage(value,total){
 export function pageJump({button,form,input,cancel,error,invalid,go}){
  let page=1,total=0,available=false
  function clearError(){error.hidden=true;error.textContent='';input.removeAttribute('aria-invalid')}
+ function showError(){
+  const text=invalid(total)
+  input.setAttribute('aria-invalid','true');error.hidden=false
+  if(error.textContent!==text)error.textContent=text
+ }
+ // An error that is on the screen follows the page count and the language.
+ function refresh(){
+  if(error.hidden)return
+  if(parsePage(input.value,total)===null)showError();else clearError()
+ }
  function dismiss(restore=false){
   form.hidden=true;button.hidden=false;input.value='';clearError()
   if(restore&&!button.disabled)button.focus()
@@ -28,7 +38,7 @@ export function pageJump({button,form,input,cancel,error,invalid,go}){
   if(!available)return
   const n=parsePage(input.value,total)
   if(n===null){
-   input.setAttribute('aria-invalid','true');error.textContent=invalid(total);error.hidden=false;input.focus()
+   showError();input.focus()
    return
   }
   dismiss(true);void go(n)
@@ -38,7 +48,9 @@ export function pageJump({button,form,input,cancel,error,invalid,go}){
    page=p;total=n;available=enabled&&Number.isSafeInteger(n)&&n>0
    button.disabled=!available
    if(!available)dismiss()
+   else refresh()
   },
+  refresh,
   reset(){dismiss()}
  }
 }
