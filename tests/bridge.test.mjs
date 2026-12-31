@@ -64,3 +64,34 @@ test('operator pause uses a wire code, independent of display language',async()=
  for(const reasonCode of ['tray','hotkey'])assert.ok(operatorPaused({reasonCode,reason:''}))
  assert.equal(operatorPaused({reasonCode:'paused',reason:'F8'}),false)
 })
+
+// The first frame stays in flight, so everything after it is queued.
+function busyBridge(t){
+ t.mock.method(performance,'now',()=>1000)
+ const b=Object.assign(Object.create(Bridge.prototype),{mode:'desktop',open:true,rev:2,pending:[]})
+ const {promise,resolve}=Promise.withResolvers(),sent=[]
+ b.call=(op,{events})=>{sent.push([op,...events.map(e=>e.type)]);return sent.length===1?promise:Promise.resolve()}
+ const queue=(...types)=>b.frame('desktop',true,types.map(type=>({type})))
+ queue('move')
+ const drain=async()=>{resolve();for(let i=0;i<3;i++)await new Promise(setImmediate)}
+ return {b,sent,queue,drain}
+}
+for(const pointer of ['click','up'])for(const nav of ['forward','back'])for(const order of [[pointer,nav],[nav,pointer]]){
+ test('a queued '+order.join(' then ')+' sends only the pointer action, once',async t=>{
+  const {b,sent,queue,drain}=busyBridge(t)
+  for(const type of order)queue(type)
+  assert.deepEqual(sent,[['frame','move']])
+  await drain()
+  assert.deepEqual(sent,[['frame','move'],['frame',pointer]])
+  assert.deepEqual([b.pending,b.waiting,b.busy],[[],false,false])
+ })
+}
+for(const nav of ['forward','back']){
+ test('a '+nav+' queued alone is sent once',async t=>{
+  const {b,sent,queue,drain}=busyBridge(t)
+  queue(nav)
+  await drain()
+  assert.deepEqual(sent,[['frame','move'],['frame',nav]])
+  assert.deepEqual([b.pending,b.waiting,b.busy],[[],false,false])
+ })
+}
