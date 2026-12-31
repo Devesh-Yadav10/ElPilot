@@ -19,6 +19,10 @@ ZIP_NAME = f"Handestro-v{VERSION}-Windows-x64.zip"
 REPO = "https://github.com/Ulises647/Handestro"
 OUTPUT = Path("dist")
 DEPS = Path("web/readers/deps")
+GUIDES = ("LICENSE", "NOTICE.md", "README.md", "CHANGELOG.md", "CONTRIBUTING.md",
+          "SECURITY.md", "docs/TURKCE.md", "docs/preview.png", "docs/signs.png",
+          "docs/demo.gif", "docs/USER_GUIDE.md", "docs/BUILDING.md", "docs/SESSION.md",
+          "web/readers/README.md", "web/signs/README.md")
 
 
 def validate_exe(data):
@@ -41,10 +45,7 @@ def validate_exe(data):
 def package_files():
     files = {"Handestro.exe": Path("Handestro.exe").read_bytes()}
     validate_exe(files["Handestro.exe"])
-    for name in ("LICENSE", "NOTICE.md", "README.md", "CHANGELOG.md", "CONTRIBUTING.md",
-                 "SECURITY.md", "docs/TURKCE.md", "docs/preview.png", "docs/signs.png",
-                 "docs/demo.gif", "docs/USER_GUIDE.md", "docs/BUILDING.md",
-                 "web/readers/README.md", "web/signs/README.md"):
+    for name in GUIDES:
         files[name] = Path(name).read_bytes()
     files["BASLA.txt"] = Path("docs/BASLA.txt").read_bytes()
     files["Kamera_Karsilastirma.html"] = Path("tools/Kamera_Karsilastirma.html").read_bytes()

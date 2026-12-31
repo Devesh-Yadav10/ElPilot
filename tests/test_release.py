@@ -1,7 +1,7 @@
 import re
 import unittest
 from pathlib import Path
-from scripts.package_windows import VERSION, version_from_changelog
+from scripts.package_windows import GUIDES, REPO, VERSION, fix_links, version_from_changelog
 
 
 class ReleaseChecks(unittest.TestCase):
@@ -10,6 +10,20 @@ class ReleaseChecks(unittest.TestCase):
         for malformed in ("", "# 01.2.3", "# 1.2.3rc", "# 1.2.3 extra", "# 1.2", "# 65536.0.0", "# 11.1.1٢"):
             with self.subTest(malformed=malformed), self.assertRaises(ValueError):
                 version_from_changelog(malformed)
+
+    def test_links_between_guides_stay_offline(self):
+        files = {name: Path(name).read_bytes() for name in GUIDES}
+        contributing = fix_links("CONTRIBUTING.md", files).decode()
+        session = fix_links("docs/SESSION.md", files).decode()
+        # Both guides are in the ZIP, so the links between them stay relative.
+        self.assertIn("](docs/SESSION.md)", contributing)
+        self.assertIn("](BUILDING.md)", session)
+        # Source files are not, so these links go to the release tag.
+        source = f"]({REPO}/blob/v{VERSION}/"
+        self.assertIn(source + ".github/contributor-tasks.json)", contributing)
+        self.assertIn(source + "main.go)", session)
+        self.assertIn(source + "web/bridge.mjs)", session)
+        self.assertNotIn("](../", session)
 
     def test_publish_guards_and_downloads(self):
         workflow = Path(".github/workflows/tests.yml").read_text(encoding="utf-8")
