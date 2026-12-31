@@ -7,6 +7,8 @@ export class PairEngine {
  constructor(){this.reset()}
  reset(){this.last=-Infinity;this.neutral=null;this.latched=false;this.act=null;this.safeAfter=-Infinity;this.lastShortcut=-Infinity}
  update(hands,t,aspect=16/9,limit=.32){
+  const invalid=()=>{this.act=null;this.neutral=null;return blank('İki elini ayrı ve net göster')}
+  if(!Number.isFinite(t))return invalid()
   const gap=t-this.last;this.last=t
   if(gap>235||gap<=0)this.act=null
   if(hands.length!==2){
@@ -17,7 +19,6 @@ export class PairEngine {
   }
   this.safeAfter=t+375
   const pair=hands.map(h=>inspectHand(h,aspect))
-  const invalid=()=>{this.act=null;this.neutral=null;return blank('İki elini ayrı ve net göster')}
   if(!pair.every((a,i)=>a&&a.size>.037&&hands[i].score>=.63&&a.side!=='any')||pair[0].side===pair[1].side)return invalid()
   const [a,b]=pair.sort((x,y)=>x.palmX-y.palmX)
   const dist=Math.hypot((b.palmX-a.palmX)*aspect,b.palmY-a.palmY)

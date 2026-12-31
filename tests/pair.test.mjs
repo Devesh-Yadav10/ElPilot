@@ -13,7 +13,7 @@ function run(){
   }
   return out
  }
- return {feed,actions}
+ return {feed,actions,engine:e}
 }
 for(const [pose,id] of [['v','taskview'],['next','maximize'],['prev','minimize']]){
  test('Stable pair, one action and neutral before repeat '+id,()=>{
@@ -23,6 +23,30 @@ for(const [pose,id] of [['v','taskview'],['next','maximize'],['prev','minimize']
   assert.deepEqual(actions,[{type:id}])
   feed('point','point',20);feed(pose,'fist',24)
   assert.equal(actions.length,2)
+ })
+}
+for(const time of [NaN,Infinity,-Infinity]){
+ test('Invalid timestamp discards a partial shortcut hold: '+time,()=>{
+  const {feed,actions,engine}=run()
+  feed('fist','v',6)
+  const hands=[fixture('fist',.25),{...fixture('v',.75),handed:'Left'}]
+  assert.deepEqual(engine.update(hands,time).events,[])
+  feed('fist','v',18)
+  assert.deepEqual(actions,[])
+  feed('fist','v')
+  assert.deepEqual(actions,[{type:'taskview'}])
+ })
+ test('Invalid timestamp interrupts neutral time without releasing the latch: '+time,()=>{
+  const {feed,actions,engine}=run()
+  feed('fist','v',20)
+  feed(null,null,8)
+  engine.update([],time)
+  feed(null,null,8)
+  feed('fist','v',40)
+  assert.deepEqual(actions,[{type:'taskview'}])
+  feed(null,null,14)
+  feed('fist','v',20)
+  assert.deepEqual(actions,[{type:'taskview'},{type:'taskview'}])
  })
 }
 test('Ignore ambiguous, small, fleeting or overlapping hands',()=>{
