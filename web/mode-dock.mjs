@@ -133,6 +133,8 @@ export function installDock({changePanel,local,signs}){
   const t=key=>label(key,lang)
   dialog.lang=lang
   $('gestureHeading').textContent=t('title')
+  close.title=languages[lang].close
+  close.setAttribute('aria-label',close.title)
   toggle.hidden=language==='tr'
   toggle.lang=lang==='tr'?language:'tr'
   toggle.textContent=lang==='tr'?$('language').selectedOptions[0].textContent:'Türkçe'

@@ -4,6 +4,12 @@ from playwright.sync_api import expect, sync_playwright
 from camera_smoke import serve
 
 
+def expect_close(tab, text):
+    """The Close button uses the language of the guide, not of the workspace."""
+    expect(tab.locator('#guideClose')).to_have_attribute('title', text)
+    expect(tab.locator('#guideClose')).to_have_accessible_name(text)
+
+
 def exercise(browser, origin):
     tab = browser.new_page()
     errors = []
@@ -28,6 +34,7 @@ def exercise(browser, origin):
         tab.locator('#gestureBook').click()
         expect(tab.locator('#gestureDialog')).to_have_attribute('lang', 'tr')
         expect(tab.locator('#guideLanguage')).to_be_hidden()
+        expect_close(tab, 'Kapat')
         tab.locator('#guideClose').click()
         tab.locator('#file').set_input_files({
             'name': 'empty.pdf', 'mimeType': 'application/pdf', 'buffer': b''
@@ -40,10 +47,20 @@ def exercise(browser, origin):
         tab.locator('#language').select_option('en')
         tab.locator('#gestureBook').click()
         expect(tab.locator('#guideLanguage')).to_be_visible()
+        expect_close(tab, 'Close')
         tab.locator('#guideLanguage').click()
         expect(tab.locator('#gestureDialog')).to_have_attribute('lang', 'tr')
+        expect_close(tab, 'Kapat')
         tab.locator('#guideLanguage').click()
         expect(tab.locator('#gestureDialog')).to_have_attribute('lang', 'en')
+        expect_close(tab, 'Close')
+        # Closed in Turkish, the guide opens in the workspace language again.
+        tab.locator('#guideLanguage').click()
+        tab.locator('#guideClose').click()
+        expect(tab.locator('#language')).to_have_value('en')
+        tab.locator('#gestureBook').click()
+        expect(tab.locator('#gestureDialog')).to_have_attribute('lang', 'en')
+        expect_close(tab, 'Close')
         assert not errors, errors
         print('PASS Turkish document, guide, empty file and persisted locale')
     finally:
