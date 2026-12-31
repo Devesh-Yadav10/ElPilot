@@ -106,3 +106,21 @@ test('a keyboard change drops the old pointer reference',()=>{
  g.step([point(.9)],30,1,true)
  assert.ok(g.pose.yaw>pose.yaw)
 })
+
+import {follow} from '../web/studio.mjs'
+test('the view eases toward a pose, and reaches it in one frame with reduced motion',()=>{
+ const start={yaw:0,pitch:0,roll:0,zoom:1,spread:0},pose={yaw:1,pitch:-.5,roll:.2,zoom:2,spread:1}
+ const still={...start}
+ assert.equal(follow(still,pose,16,true),false)
+ assert.deepEqual(still,pose)
+
+ const view={...start}
+ assert.equal(follow(view,pose,16),true)
+ near(view.yaw,1-Math.exp(-16/42));near(view.pitch,-.5*(1-Math.exp(-16/42)));near(view.zoom,2-Math.exp(-16/42))
+ near(view.spread,1-Math.exp(-16/160))
+ let frames=1
+ while(follow(view,pose,16))assert.ok(++frames<200)
+ assert.ok(frames>10)
+ assert.deepEqual(view,pose)
+ assert.deepEqual(pose,{yaw:1,pitch:-.5,roll:.2,zoom:2,spread:1})
+})

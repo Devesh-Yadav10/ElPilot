@@ -223,6 +223,19 @@ function scene(ctx,meshes,pose,w,h){
   ctx.restore()
 }
 
+// Moves the view toward the pose, or puts it there at once. Returns true while there is more to draw.
+export function follow(view,pose,dt,still=false){
+  let more=false
+  for(const key of Object.keys(view)){
+    const d=pose[key]-view[key]
+    if(!still&&Math.abs(d)>.001){
+      view[key]+=d*(1-Math.exp(-dt/(key==='spread'?160:42)))
+      more=true
+    }else view[key]=pose[key]
+  }
+  return more
+}
+
 export function createStudio(dialog,camera={}){
   const power=new PalmSwitch()
   let softPause=false
@@ -257,6 +270,7 @@ export function createStudio(dialog,camera={}){
   const cursors=Array.from(dialog.querySelectorAll('.gyro-points i'))
   const pointers=new Map(),guard=new StudioGuard()
   const view=initial()
+  const motion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
   let raf=0,staleTimer=0,last=0,dirty=true,suppressedUntil=0,seen=false,holding=0
   function resize(){
     const scale=Math.min(1.6,devicePixelRatio||1)
@@ -271,16 +285,10 @@ export function createStudio(dialog,camera={}){
     raf=0
     if(!dialog.open)return
     const dt=clamp(t-last,1,75)
-    if(!dirty&&dt<24){animate();return}
+    const still=motion?.matches===true
+    if(!dirty&&!still&&dt<24){animate();return}
     last=t
-    let more=false
-    for(const key of Object.keys(view)){
-      const d=grip.pose[key]-view[key]
-      if(Math.abs(d)>.001){
-        view[key]+=d*(1-Math.exp(-dt/(key==='spread'?160:42)))
-        more=true
-      }else view[key]=grip.pose[key]
-    }
+    const more=follow(view,grip.pose,dt,still)
     dirty=false
     scene(ctx,parts,view,canvas.clientWidth,canvas.clientHeight)
     const val=percentage(Math.round(view.zoom*100))
