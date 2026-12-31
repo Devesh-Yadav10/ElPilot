@@ -206,7 +206,11 @@ export class SignController {
 
   update(hands, now = performance.now(), aspect = 16 / 9) {
     const t = now;
-    if (!Number.isFinite(t)) return this.reset();
+    if (!Number.isFinite(t)) {
+      if (!this.#lock) return this.reset();
+      this.#lock.since = null;
+      return report('release');
+    }
     const previous = this.#last;
     this.#last = t;
     if (previous !== null && (t <= previous || t - previous > TIMING.gap)) {

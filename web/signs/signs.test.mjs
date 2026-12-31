@@ -88,6 +88,42 @@ test('no command before explicit dwell, no accumulated partial holds', () => {
   assert.deepEqual(events,[]);
 });
 
+for (const time of [NaN, Infinity, -Infinity]) {
+  test(`invalid time ${time} cannot bypass release or count toward it`, () => {
+    const {c, hold, events} = rig();
+    const next = () => {
+      hold('palm', 900);
+      hold('thumbUp', 600);
+    };
+    next();
+    hold([], 150);
+    const result = c.update([], time);
+    assert.ok(!result.action);
+    hold([], 150);
+    next();
+    assert.deepEqual(events, ['next']);
+    hold([], 250);
+    next();
+    assert.deepEqual(events, ['next', 'next']);
+  });
+}
+
+test('an invalid time clears a partial hold and explicit reset still unlocks', () => {
+  const {c, hold, events} = rig();
+  hold('palm', 500);
+  c.update([], NaN);
+  hold('palm', 500);
+  hold('thumbUp', 600);
+  assert.deepEqual(events, []);
+  hold('palm', 900);
+  hold('thumbUp', 600);
+  c.update([], NaN);
+  c.reset();
+  hold('palm', 900);
+  hold('thumbUp', 600);
+  assert.deepEqual(events, ['next', 'next']);
+});
+
 test('fresh single-hand gate required after release', () => {
   const {hold, events} = rig();
   hold('palm',850);
