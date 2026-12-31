@@ -98,6 +98,10 @@ function guide(){
  }
  tools.build(t,!!reader?.rotate,isSign)
 }
+// The page and zoom buttons show a value, so their names hold it as well as the action.
+function nameValues(){
+ for(const id of ['pages','scale'])$(id).setAttribute('aria-label',t[$(id).dataset.hint]+', '+$(id).textContent)
+}
 function translate(){
  t={...languages[language],...labels(language)}
  document.documentElement.lang=language==='zh'?'zh-Hans':language
@@ -112,6 +116,7 @@ function translate(){
  jump.refresh()
  reader?.refreshTextLabels?.()
  if(!filename)demo()
+ else nameValues()
 }
 $('language').disabled=false
 $('language').onchange=e=>{language=e.target.value;store('language',language);translate()}
@@ -154,6 +159,7 @@ function update({page,total,zoomLevel}){
  $('pages').textContent=total?page+' / '+total:'HTML'
  jump.update(page,total,(!filename||!!reader?.goTo)&&$('busy').hidden)
  $('scale').textContent=zoomLevel+'%'
+ nameValues()
  const limits={previous:!!total&&page<=1,next:!!total&&page>=total,zoomIn:zoomLevel>=300,zoomOut:zoomLevel<=50}
  all('[data-action]').forEach(el=>el.disabled=limits[el.dataset.action])
 }

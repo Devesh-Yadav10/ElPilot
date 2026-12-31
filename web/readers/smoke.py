@@ -267,11 +267,18 @@ def exercise(browser, folder, url):
     print('PASS scrolling, cleanup, invalid input and request isolation')
 
 
+def expect_names(tab, pages, scale):
+    """The names hold the action and the value on the button, and nothing older."""
+    expect(tab.locator('#pages')).to_have_accessible_name(pages)
+    expect(tab.locator('#scale')).to_have_accessible_name(scale)
+
+
 def page_jump(browser, folder, url):
     tab = browser.new_page(viewport={'width': 960, 'height': 650})
     tab.route('**/*', lambda route: route.continue_() if route.request.url.startswith(url) else route.abort())
     tab.goto(url)
     expect(tab.locator('#pages')).to_have_text('1 / 3')
+    expect_names(tab, 'Go to page, 1 / 3', 'Reset zoom, 100%')
     for suffix in ['pdf', 'pptx', 'docx']:
         tab.locator('#file').set_input_files(folder / ('example.' + suffix))
         expect(tab.locator('#close')).to_be_visible(timeout=15000)
@@ -279,7 +286,15 @@ def page_jump(browser, folder, url):
         expect(tab.locator('#busy')).to_be_hidden(timeout=15000)
         expect(tab.locator('#pages')).to_be_enabled()
         if suffix == 'pdf':
+            expect_names(tab, 'Go to page, 1 / 3', 'Reset zoom, 100%')
+            tab.locator('[data-action="next"]').click()
+            tab.locator('[data-action="zoomIn"]').click()
+            expect_names(tab, 'Go to page, 2 / 3', 'Reset zoom, 110%')
             tab.locator('#language').select_option('tr')
+            expect_names(tab, 'Sayfaya git, 2 / 3', 'Yakınlaştırmayı sıfırla, 110%')
+            tab.locator('#scale').click()
+            tab.locator('[data-action="previous"]').click()
+            expect_names(tab, 'Sayfaya git, 1 / 3', 'Yakınlaştırmayı sıfırla, 100%')
             expect(tab.locator('.pdf-text summary')).to_have_text('Sayfa metni')
             expect(tab.locator('.pdf-text pre')).to_contain_text('Page 1')
             tab.locator('#language').select_option('en')
