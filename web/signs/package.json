@@ -5,6 +5,6 @@
   "type": "module",
   "exports": "./index.mjs",
   "license": "MIT",
-  "files": ["index.mjs", "*.svg", "README.md", "LICENSE"],
+  "files": ["index.mjs", "example.mjs", "*.svg", "README.md", "LICENSE"],
   "scripts": {"test": "node --test signs.test.mjs"}
 }

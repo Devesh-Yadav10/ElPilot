@@ -83,7 +83,14 @@ function onFrame(result) {
 
 [`example.mjs`](example.mjs) feeds generated hand landmarks and monotonic
 timestamps into `SignController.update()`. It needs Node.js only: no camera,
-model files or desktop software. From the repository root:
+model files or desktop software. In a project that has this package installed
+with npm:
+
+```sh
+node node_modules/@ulises647/handestro-gestures/example.mjs
+```
+
+In a checkout of the Handestro repository, from the repository root:
 
 ```sh
 node web/signs/example.mjs

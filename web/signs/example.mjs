@@ -1,6 +1,7 @@
 // Runnable SignController example with generated hand landmarks.
 //
-// Run from the repository root: node web/signs/example.mjs
+// In a checkout: node web/signs/example.mjs
+// With the package installed: node node_modules/@ulises647/handestro-gestures/example.mjs
 // The example feeds synthetic frames with monotonic timestamps. It never
 // requests a camera, sends operating-system input or uses test runners.
 import {pathToFileURL} from 'node:url';

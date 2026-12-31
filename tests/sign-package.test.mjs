@@ -21,7 +21,7 @@ test('the packed gesture module installs offline and exposes its documented publ
  const readme=await readFile(join(source,'README.md'),'utf8')
  const illustrations=[...readme.matchAll(/!\[[^\]]*\]\(([^)]+\.svg)\)/g)].map(match=>match[1])
  assert.ok(illustrations.length>0)
- assert.deepEqual(files,['LICENSE','README.md','index.mjs','package.json',...new Set(illustrations)].sort())
+ assert.deepEqual(files,['LICENSE','README.md','example.mjs','index.mjs','package.json',...new Set(illustrations)].sort())
 
  await writeFile(join(dir,'package.json'),JSON.stringify({name:'offline-consumer',version:'1.0.0',private:true,type:'module'}))
  npm(['install','--offline','--ignore-scripts','--no-audit','--no-fund','./'+packed.filename],dir)
@@ -30,4 +30,10 @@ test('the packed gesture module installs offline and exposes its documented publ
  for(const file of files)assert.ok((await readFile(join(installed,file))).length>0,file)
  await writeFile(join(dir,'check.mjs'),`import {SignController} from ${JSON.stringify(manifest.name)};\nconst controller=new SignController();\nif(typeof controller.update!=='function') throw new Error('Missing public API');\n`)
  execFileSync(process.execPath,['check.mjs'],{cwd:dir})
+
+ // The README names this command for a project that uses the package.
+ const example='node_modules/'+manifest.name+'/example.mjs'
+ assert.ok(readme.includes('node '+example))
+ const lines=execFileSync(process.execPath,[example],{cwd:dir,encoding:'utf8'}).trim().split('\n')
+ assert.deepEqual(lines.slice(-2),['actions: next, next, next','counter: 3'])
 })
