@@ -106,6 +106,8 @@ python tests/workspaces_smoke.py
 
 Set `HANDESTRO_BROWSER_TEST=1` in the environment (PowerShell uses `$env:HANDESTRO_BROWSER_TEST='1'`). Then run `go test -buildvcs=false -count=1 -v -run '^TestBrowserSession$' .` to exercise the embedded site, real hand model, simulated video and panel reloads. A recording driver prevents real desktop input.
 
+With the same setting, `go test -buildvcs=false -count=1 -v -run '^TestBrowserClose$' .` closes the last window without **Exit** after a reload. The browser's close request must end the session after the 4 seconds that a reload may take. The test allows 6 more seconds for an overloaded runner, and stops after 60 seconds in total. It needs no camera or model.
+
 ### Gesture module
 
 The [standalone recognizer](../web/signs/README.md) has a separate version. Run `node web/signs/example.mjs` to see generated hand positions produce commands. Import the local module or use `npm pack ./web/signs`. The offline package test runs with `node --test tests/sign-package.test.mjs`.

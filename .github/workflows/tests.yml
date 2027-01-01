@@ -57,7 +57,7 @@ jobs:
       - name: Test the embedded viewer, real model and reload with synthetic video
         env:
           HANDESTRO_BROWSER_TEST: '1'
-        run: go test -buildvcs=false -count=1 -v -run '^TestBrowserSession$' .
+        run: go test -buildvcs=false -count=1 -v -run '^TestBrowser' .
 
   windows:
     runs-on: windows-latest
