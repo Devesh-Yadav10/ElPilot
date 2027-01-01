@@ -17,6 +17,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"os"
 	"path"
 	"strconv"
 	"strings"
@@ -73,6 +74,7 @@ type state struct {
 const reloadGrace = 4 * time.Second
 
 type hub struct {
+	site          fs.FS
 	detachedUntil time.Time
 	sync.Mutex
 	d                                                                           driver
@@ -89,7 +91,7 @@ func newHub(d driver, host string) *hub {
 	var token [32]byte
 	rand.Read(token[:])
 	now := time.Now()
-	return &hub{d: d, host: host, secret: hex.EncodeToString(token[:]), started: now, lastContact: now, s: state{Mode: "off", Rev: 1, Screens: d.Monitors(), Preview: preview}}
+	return &hub{site: assets, d: d, host: host, secret: hex.EncodeToString(token[:]), started: now, lastContact: now, s: state{Mode: "off", Rev: 1, Screens: d.Monitors(), Preview: preview}}
 }
 
 // Wire codes are stable. The text is a Turkish fallback for local clients.
@@ -385,7 +387,7 @@ func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
 	if name == "" {
 		name = "index.html"
 	}
-	serveFile(w, assets, name, r.Method == http.MethodHead)
+	serveFile(w, h.site, name, r.Method == http.MethodHead)
 }
 
 // Only allow the original public URLs. A release build may store an asset
@@ -468,6 +470,17 @@ func (h *hub) panelCommand(cmd string) {
 	}
 }
 func run() error {
+	var site fs.FS = assets
+	args, dev := takeDev(os.Args[1:])
+	if dev {
+		web, err := openDevSite(".")
+		if err != nil {
+			return err
+		}
+		defer web.Close()
+		site = web
+		os.Args = append(os.Args[:1], args...)
+	}
 	d := new(native)
 	if err := d.Init(); err != nil {
 		return err
@@ -479,6 +492,7 @@ func run() error {
 	}
 	defer ln.Close()
 	h := newHub(d, ln.Addr().String())
+	h.site = site
 	defer func() { h.Lock(); h.quitting = true; d.Release(); h.Unlock() }()
 	if len(h.s.Screens) == 0 {
 		return errors.New("No screen detected.")
